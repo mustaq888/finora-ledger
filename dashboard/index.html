@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finora · Practice banking</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#242331;font:15px/1.5 system-ui}main,header{max-width:1100px;margin:auto;padding:0 24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{height:82px;border-bottom:1px solid #dbd9d3}strong,h1,h2,b{letter-spacing:-.04em}header strong{font-size:27px}i{display:inline-block;background:#ff6945;border-radius:50% 50% 50% 0;width:21px;height:25px;transform:rotate(23deg);margin-right:10px}small,label{color:#66646e;font-size:13px}h1{font-size:clamp(30px,4vw,46px);margin:0}h2{margin:0;font-size:22px}.intro{margin:36px 0 24px}.tag{background:#ebe6fc;border-radius:50px;padding:6px 12px;color:#52349e;font-size:12px;font-weight:700}.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:22px}.box{padding:26px;background:white;border-radius:23px;border:1px solid #e7e4dd}.hero{background:#292243;color:white;position:relative;overflow:hidden;border:none;padding:30px}.hero svg{position:absolute;right:-50px;top:-24px;width:53%;opacity:.9}.hero div{position:relative}.hero b{display:block;font-size:clamp(30px,4vw,49px);font-variant-numeric:tabular-nums}.hero small{color:#e1daff}.split{margin-top:38px;display:flex;gap:40px}.split strong{font-size:21px;display:block}.history{margin-top:22px}button,input,select{font:inherit;color:inherit}button{border:none;background:#efedf6;padding:10px 16px;font-weight:600;cursor:pointer;border-radius:12px}button:hover{filter:brightness(.95)}button:disabled{opacity:.55;cursor:wait}input,select{width:100%;background:#faf9f6;border:1px solid #dfdce4;border-radius:12px;padding:14px;margin-top:7px}label{display:block;margin:21px 0}input{font-size:22px}.primary{background:#603cdc;color:white;width:100%;padding:15px}#msg{margin:14px 0;color:#5739af;overflow-wrap:anywhere}.entry{border-top:1px solid #eee;padding:15px 0;display:flex;align-items:center;gap:12px}.entry b{margin-left:auto}.icon{display:grid;place-items:center;background:#ffeadf;width:39px;height:39px;border-radius:14px;font-weight:bold}.entry small{display:block;font-size:11px}#list{margin-top:18px;max-height:410px;overflow:auto}.empty{padding:16px 0;color:#73707f}.bar{height:9px;border-radius:8px;background:#eeeaf8;overflow:hidden;margin:15px 0}.bar div{height:100%;background:#ff7653}footer{padding:26px 0}dialog{border:0;border-radius:22px;padding:26px;color:inherit;width:min(390px,94%)}dialog::backdrop{background:#19143288}a{color:inherit} @media(max-width:760px){.grid{display:flex;flex-direction:column}.left{display:contents}.history{order:3;margin:0}.box{padding:20px}header,main{padding:0 15px}.intro{margin:20px 0}.split{gap:24px}.hero svg{opacity:.44}.row{flex-wrap:wrap}.entry{font-size:13px}.split strong{font-size:18px}}@media print{form,button,footer,.hero svg{display:none}.grid{display:block}#list{max-height:none}.hero,.hero small{color:black;background:white}}
+</style>
+<header><strong><i></i>Finora</strong><span class="tag">Practice mode · Virtual INR</span></header>
+<main><div class="row intro"><div><h1>Money overview</h1><small id="status" role="status">Connecting to your demo wallet…</small></div><button id="refresh">↻ Refresh</button></div>
+<div class="grid"><div class="left"><section class="box hero"><svg viewBox="0 0 300 280" fill="none" aria-hidden="true" id="art"></svg><div><small>Available balance</small><b id="cash">—</b></div><div class="split"><div><small>Travel fund</small><strong id="save">—</strong></div><div><small>Paid to others</small><strong id="spent">—</strong></div></div></section>
+<section class="box history"><div class="row"><h2>Recent activity</h2><button id="pdf">Print / PDF</button></div><div id="list">Loading entries…</div><small>Latest 100 transfers · Local time</small></section></div>
+<form class="box" id="form"><h2>Move money</h2><small>Simulated transfers only</small>
+<label>Transfer route<select id="route"><option>Wallet → Travel fund</option><option>Wallet → Anaya Rao</option><option>Wallet → Kabir Shah</option><option>Travel fund → Wallet</option></select></label>
+<label>Amount in INR<input id="amount" inputmode="decimal" required placeholder="₹ 0.00" maxlength="9" autocomplete="off"></label>
+<button class="primary" id="review" disabled>Review transfer →</button><div id="msg" role="status"></div>
+<hr style="border:0;border-top:1px solid #eee;margin:22px 0"><div class="row"><b>Travel goal</b><small id="percent">—</small></div><div class="bar"><div id="progress" style="width:0"></div></div><small>Save ₹20,000 for a trip. Move funds back to your wallet anytime.</small></form></div>
+<footer><small>Fictional accounts · This browser holds your demo access key. Clearing site data starts a new wallet. No real payments. <a href="https://github.com/mustaq888/finora-ledger">Source code</a></small></footer></main>
+<dialog id="confirm"><h2>Confirm transfer</h2><p id="details"></p><p>Payments to demo contacts cannot be reversed.</p><div class="row"><button id="cancel">Cancel</button><button id="send" style="background:#603cdc;color:white">Confirm</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id), money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(n/100)
+for(let i=0;i<28;i++)$('art').innerHTML+='<ellipse cx="155" cy="130" rx="115" ry="52" stroke="'+(i<14?'#bc9fff':'#ff9061')+'" stroke-width="2" transform="rotate('+i*6.4+' 155 130)"/>'
+const key=localStorage.finoraKey ||= crypto.randomUUID()
+let data,busy=false,pending=localStorage.finoraPending||null,timer
+function paint(){
+ const [cash,save,rows]=data
+ $('cash').textContent=money(cash);$('save').textContent=money(save);$('spent').textContent=money(4050000-cash-save)
+ const percent=Math.floor(save/20000)
+ $('percent').textContent=percent+'% of ₹20,000';$('progress').style.width=Math.min(100,percent)+'%'
+ $('list').replaceChildren()
+ if(!rows.length)$('list').innerHTML='<div class="empty">No transfers yet. Try moving ₹500 to your travel fund.</div>'
+ for(const [to,n,time,ref] of rows){
+ const el=document.createElement('div');el.className='entry'
+ el.innerHTML='<span class="icon"></span><div><strong></strong><small></small></div><b></b>'
+ el.querySelector('span').textContent=['↗','AR','KS','↙'][to]
+ el.querySelector('strong').textContent=['To travel fund','Anaya Rao','Kabir Shah','From travel fund'][to]
+ el.querySelector('small').textContent=new Date(time).toLocaleString('en-IN')+' · '+ref.slice(0,8)
+ el.querySelector('b').textContent=(to===3?'+':'−')+money(n);$('list').append(el)}
+}
+async function sync(attempt=0){
+ if(busy)return
+ clearTimeout(timer);busy=true;$('refresh').disabled=$('review').disabled=true
+ $('status').textContent=pending?'Posting transfer…':'Checking balance…'
+ try{
+ const res=await fetch('/api/ledger',{method:pending?'POST':'GET',body:pending,headers:{'X-Wallet':key},cache:'no-store',signal:AbortSignal.timeout(12000)})
+ if([400,409].includes(res.status)){$('msg').textContent=res.status===409?'Insufficient balance.':'Invalid transfer.';pending=null;localStorage.removeItem('finoraPending');$('status').textContent='Transfer declined';return}
+ if(!res.ok)throw Error()
+ const result=await res.json();if(!Array.isArray(result[2]))throw Error()
+ data=result;paint()
+ if(pending){$('msg').textContent='Transfer recorded · '+pending.slice(0,8);$('amount').value='';pending=null;localStorage.removeItem('finoraPending')}
+ $('status').textContent='Synced · '+new Date().toLocaleTimeString()
+ }catch{
+ $('status').textContent=attempt<8?'Free server waking up. Retrying automatically…':'Connection unavailable. Refresh to retry.'
+ if(pending)$('msg').textContent='Transfer pending verification. Refresh retries the same reference.'
+ if(attempt<8)timer=setTimeout(()=>sync(attempt+1),5000)
+ }finally{busy=false;$('refresh').disabled=false;$('review').disabled=!data||!!pending}
+}
+let draft
+$('form').onsubmit=e=>{
+ e.preventDefault();if(!data||busy||pending)return
+ const text=$('amount').value.trim(),n=Math.round(Number(text)*100),to=$('route').selectedIndex
+ if(!/^\d{1,5}(\.\d{1,2})?$/.test(text)||n<1||n>data[to===3?1:0]){$('msg').textContent='Enter a positive amount within the available balance.';return}
+ draft=[crypto.randomUUID(),to,n].join(',')
+ $('details').textContent=$('route').value+' · '+money(n);$('confirm').showModal()
+}
+$('cancel').onclick=()=>$('confirm').close()
+$('send').onclick=()=>{if(pending||busy)return;localStorage.finoraPending=pending=draft;$('confirm').close();sync()}
+$('refresh').onclick=()=>sync();$('pdf').onclick=()=>print();sync()
+</script></html>
