@@ -1,0 +1,18 @@
+databases:
+  - name: finora-ledger-db
+    plan: free
+    region: oregon
+    ipAllowList: []
+services:
+  - type: web
+    name: finora-ledger-mustaq888
+    runtime: docker
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: finora-ledger-db
+          property: connectionString
