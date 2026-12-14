@@ -1,4 +1,10 @@
-# Finora · Practice banking
+# Finora Ledger
+
+AI-assisted Java and PostgreSQL practice project demonstrating transactional ledger concepts; not a real banking service.
+
+[Developer portfolio](https://github.com/mustaq888) · [Source repository](https://github.com/mustaq888/finora-ledger)
+
+## Project documentation
 
 [Open the live demo](https://finora-mustaq888.vercel.app)
 
