@@ -40,3 +40,7 @@ For hosting use render.yaml with a unique service name and a free database if av
 5. What would real peer transfers require? The demo contacts are simulated destinations. Real transfers need authenticated ownership, paired debit and credit entries, deterministic lock order, reconciliation and audit controls.
 
 Practice tracing ledger() and adding a test for the savings withdrawal path before discussing your contribution in an interview.
+
+## Verification scope
+
+Vercel production build status was READY on December 14, 2026. A ready frontend build does not by itself establish every feature or external service is operational.
